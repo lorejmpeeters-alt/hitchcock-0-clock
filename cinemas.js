@@ -1,0 +1,2 @@
+document.querySelectorAll('.cinema-city').forEach(button => button.addEventListener('click', () => { const url = new URL('https://www.google.com/maps/search/'); url.searchParams.set('api','1'); url.searchParams.set('query','cinema '+button.dataset.city); window.open(url.toString(),'_blank','noopener,noreferrer'); }));
+document.querySelector('.cinema-search').addEventListener('submit', event => { const field=document.querySelector('#cinema-city'); if (!/^cinema\b/i.test(field.value.trim())) field.value='cinema '+field.value.trim(); });

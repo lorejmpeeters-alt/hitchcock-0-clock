@@ -1,0 +1,61 @@
+name: Publiceer en vernieuw de site
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '3 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: site-publicatie
+  cancel-in-progress: false
+
+jobs:
+  publiceren:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    env:
+      TZ: Europe/Brussels
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Oscarvoorspellingen ophalen
+        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+        run: python update_oscars.py || echo 'Bron niet bereikbaar; vorige voorspellingen blijven behouden.'
+      - name: Nieuws ophalen rond 07.00 uur Belgische tijd
+        if: github.event_name == 'schedule'
+        run: |
+          if [ "$(date +%H)" = '07' ]; then
+            python update_news.py || echo 'Nieuwsbron niet bereikbaar; vorige gegevens blijven behouden.'
+          fi
+      - name: Opgehaalde gegevens bewaren
+        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add nieuws-data.js oscarvoorspellingen.html
+          if ! git diff --cached --quiet; then
+            git commit -m 'Werk filmnieuws en Oscarvoorspellingen bij'
+            git push
+          fi
+      - name: Websitebestanden verzamelen
+        run: |
+          mkdir -p public
+          cp index.html bioscopen.html filmnieuws.html interviews.html oscarvoorspellingen.html recensies.html redactie.html style.css nieuws.js nieuws-data.js week_tip.js cinemas.js redactie.js notorious-poster.png public/
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: public
+      - name: Publiceren op GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

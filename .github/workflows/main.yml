@@ -4,7 +4,8 @@ on:
   push:
     branches: [main]
   schedule:
-    - cron: '3 * * * *'
+    # 07:03 in Belgium during winter time (GitHub cron uses UTC).
+    - cron: '3 6 * * *'
   workflow_dispatch:
 
 permissions:
@@ -32,12 +33,9 @@ jobs:
       - name: Oscarvoorspellingen ophalen
         if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
         run: python update_oscars.py || echo 'Bron niet bereikbaar; vorige voorspellingen blijven behouden.'
-      - name: Nieuws ophalen rond 07.00 uur Belgische tijd
-        if: github.event_name == 'schedule'
-        run: |
-          if [ "$(date +%H)" = '07' ]; then
-            python update_news.py || echo 'Nieuwsbron niet bereikbaar; vorige gegevens blijven behouden.'
-          fi
+      - name: Nieuws ophalen
+        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+        run: python update_news.py || echo 'Nieuwsbron niet bereikbaar; vorige gegevens blijven behouden.'
       - name: Opgehaalde gegevens bewaren
         if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
         run: |
